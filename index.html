@@ -85,11 +85,11 @@
   .matrix .corner{font-size:10px;color:var(--muted);background:#f0ede0;line-height:1.2;}
   .matrix .dot-sm{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:3px;}
   .matrix td.diag{background:#f3f3f7;color:#c9c7d6;font-size:12px;}
-  .matrix td input{
-    width:100%;max-width:46px;border:1px solid var(--line);border-radius:8px;padding:7px 2px;
+  .matrix td select{
+    width:100%;max-width:54px;border:1px solid var(--line);border-radius:8px;padding:7px 2px;
     font-size:15px;text-align:center;outline:none;background:#fff;color:var(--ink);
   }
-  .matrix td input:focus{border-color:var(--brand2);background:#fff;}
+  .matrix td select:focus{border-color:var(--brand2);background:#fff;}
 
   /* 按钮 */
   .btn-row{display:flex;gap:10px;margin-top:4px;}
@@ -149,7 +149,7 @@
 
   <section class="card">
     <h2><span class="idx">3</span>击飞次数</h2>
-    <p class="matrix-caption">每格填「<b style="color:var(--brand)">行玩家把列玩家击飞</b>」的次数，例如第一行第2格填 4 表示第1名击飞第2名 4 次。</p>
+    <p class="matrix-caption">每格点一下，从 <b style="color:var(--brand)">0–10</b> 里选「<b style="color:var(--brand)">行玩家把列玩家击飞</b>」的次数，例如第1行第2格选 4 就是第1名击飞第2名 4 次。</p>
     <div id="matrixWrap"></div>
   </section>
 
@@ -221,16 +221,19 @@
       players.forEach((q,j)=>{
         if(i===j){ html += '<td class="diag">—</td>'; }
         else{
-          html += '<td><input type="number" min="0" step="1" inputmode="numeric" '+
-                  'data-ri="'+i+'" data-ci="'+j+'" value="'+(kock[i][j]||'')+'"></td>';
+          html += '<td><select data-ri="'+i+'" data-ci="'+j+'">';
+          for(let v=0; v<=10; v++){
+            html += '<option value="'+v+'"'+(kock[i][j]===v?' selected':'')+'>'+v+'</option>';
+          }
+          html += '</select></td>';
         }
       });
       html += '</tr>';
     });
     html += '</tbody></table>';
     wrap.innerHTML = html;
-    wrap.querySelectorAll('input').forEach(inp=>{
-      inp.addEventListener('input', ()=>{
+    wrap.querySelectorAll('select').forEach(inp=>{
+      inp.addEventListener('change', ()=>{
         const ri=+inp.dataset.ri, ci=+inp.dataset.ci;
         kock[ri][ci] = Math.max(0, Math.floor(parseInt(inp.value,10)||0));
       });
@@ -331,7 +334,7 @@
   }
 
   function readMatrix(){
-    document.querySelectorAll('#matrixWrap input').forEach(inp=>{
+    document.querySelectorAll('#matrixWrap select').forEach(inp=>{
       const ri=+inp.dataset.ri, ci=+inp.dataset.ci;
       kock[ri][ci] = Math.max(0, Math.floor(parseInt(inp.value,10)||0));
     });
