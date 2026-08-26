@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#6a4fd4">
+<title>飞行棋记账</title>
+<style>
+  :root{
+    --green:#2f9e5f; --yellow:#efb500; --red:#e4574f; --blue:#3a8ee0;
+    --bg:#f2f1fb; --card:#ffffff; --ink:#2b2a3a; --muted:#8a879e;
+    --brand:#6a4fd4; --brand2:#8b6ff0; --line:#ecebf7; --danger:#e4574f;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(160deg,#7a5fe0 0%,#6a4fd4 30%,#9a7ff0 100%);
+    color:var(--ink);
+    min-height:100vh;
+    padding:16px 12px 40px;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:480px; margin:0 auto;}
+
+  header.top{ text-align:center; color:#fff; margin-bottom:16px; }
+  header.top .title{ font-size:26px; font-weight:800; letter-spacing:1px; text-shadow:0 2px 6px rgba(0,0,0,.18); }
+  header.top .sub{ font-size:13px; opacity:.92; margin-top:4px; }
+
+  .card{
+    background:var(--card); border-radius:18px; padding:16px;
+    box-shadow:0 10px 30px rgba(40,20,90,.22); margin-bottom:16px;
+  }
+  .card h2{
+    font-size:16px; margin:0 0 12px; display:flex; align-items:center; gap:8px;
+    color:var(--ink);
+  }
+  .card h2 .idx{
+    width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none;
+  }
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin:-4px 0 12px;}
+
+  /* 名次列表 */
+  .rank-list{display:flex;flex-direction:column;gap:8px;}
+  .rank-row{
+    display:flex;align-items:center;gap:10px;
+    background:#fbfaff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;
+  }
+  .rank-badge{
+    width:26px;height:26px;border-radius:8px;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:800;font-size:14px;background:var(--c,#999);
+  }
+  .dot{width:14px;height:14px;border-radius:50%;flex:none;}
+  .name-input{
+    flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;
+    padding:8px 10px;font-size:15px;background:#fff;color:var(--ink);outline:none;
+  }
+  .name-input:focus{border-color:var(--brand2);}
+  .rank-nav{display:flex;gap:6px;flex:none;}
+  .nav-btn{
+    width:34px;height:34px;border:none;border-radius:9px;background:#efecfb;color:var(--brand);
+    font-size:13px;cursor:pointer;
+  }
+  .nav-btn:active{background:#ddd6f5;}
+  .nav-btn:disabled{opacity:.3;background:#f2f1f9;cursor:default;}
+
+  /* 配置 */
+  .config{display:flex;gap:10px;flex-wrap:wrap;}
+  .cfg{flex:1;min-width:140px;}
+  .cfg label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .cfg input{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px;outline:none;background:#fbfaff;
+  }
+  .cfg input:focus{border-color:var(--brand2);}
+
+  /* 击飞矩阵 */
+  .matrix-caption{font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:10px;}
+  #matrixWrap{max-width:100%;overflow-x:auto;}
+  .matrix{table-layout:fixed;border-collapse:collapse;width:100%;}
+  .matrix th,.matrix td{border:1px solid var(--line);text-align:center;padding:4px 3px;}
+  .matrix thead th{background:#f6f4fc;font-size:11.5px;color:var(--ink);}
+  .matrix tbody th.rowhead{background:#faf9ff;font-weight:600;font-size:12.5px;white-space:nowrap;}
+  .matrix .corner{font-size:10px;color:var(--muted);background:#f0ede0;line-height:1.2;}
+  .matrix .dot-sm{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:3px;}
+  .matrix td.diag{background:#f3f3f7;color:#c9c7d6;font-size:12px;}
+  .matrix td input{
+    width:100%;max-width:46px;border:1px solid var(--line);border-radius:8px;padding:7px 2px;
+    font-size:15px;text-align:center;outline:none;background:#fff;color:var(--ink);
+  }
+  .matrix td input:focus{border-color:var(--brand2);background:#fff;}
+
+  /* 按钮 */
+  .btn-row{display:flex;gap:10px;margin-top:4px;}
+  .btn{
+    flex:1;border:none;border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer;color:#fff;
+    background:linear-gradient(135deg,var(--brand),var(--brand2));
+    box-shadow:0 6px 16px rgba(106,79,212,.35);
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn.ghost{background:#efecfb;color:var(--brand);box-shadow:none;flex:none;padding:13px 16px;}
+
+  /* 结果 */
+  .res-rank{background:#f6f4fc;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-bottom:12px;}
+  .res-rank b{color:var(--brand);}
+  .res-pay{display:flex;flex-direction:column;gap:8px;}
+  .pay-row{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;
+  }
+  .pay-row .who{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600;}
+  .pay-row .arrow{color:var(--muted);}
+  .pay-row .amt{font-size:17px;font-weight:800;color:var(--brand);}
+  .pay-row .amt.negative{color:var(--danger);}
+  .res-net{margin-top:12px;background:#f0f9f3;border:1px dashed #bfe3cd;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.7;}
+  .res-net b{color:var(--green);}
+  .res-net span.bad{color:var(--danger);font-weight:700;}
+  .res-net span.good{color:var(--green);font-weight:700;}
+  details.detail{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;}
+  details.detail summary{font-size:13.5px;color:var(--brand);cursor:pointer;font-weight:600;}
+  .detail-body{font-size:12.5px;color:var(--ink);line-height:1.7;margin-top:8px;}
+  .detail-body .small{color:var(--muted);}
+  .empty{text-align:center;color:var(--muted);font-size:14px;padding:8px 0;}
+  footer.note{text-align:center;color:#fff;opacity:.8;font-size:12px;margin-top:8px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="title">🛩️ 飞行棋记账</div>
+    <div class="sub">名次奖 + 击飞抵消，一键算清谁该给谁</div>
+  </header>
+
+  <!-- 设置 -->
+  <section class="card">
+    <h2><span class="idx">1</span>玩家与名次</h2>
+    <p class="hint">列表顺序就是名次：最上面是第1名。点 ▲▼ 调整，名字可直接修改。</p>
+    <div class="rank-list" id="rankList"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="idx">2</span>结算分值与第一名奖励</h2>
+    <div class="config">
+      <div class="cfg"><label>击飞一次分值</label><input id="cfgUnit" type="number" min="0" step="1" inputmode="numeric" value="5"></div>
+      <div class="cfg"><label>每人给第1名</label><input id="cfgBonus" type="number" min="0" step="1" inputmode="numeric" value="10"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="idx">3</span>击飞次数</h2>
+    <p class="matrix-caption">每格填「<b style="color:var(--brand)">行玩家把列玩家击飞</b>」的次数，例如第一行第2格填 4 表示第1名击飞第2名 4 次。</p>
+    <div id="matrixWrap"></div>
+  </section>
+
+  <div class="btn-row">
+    <button class="btn ghost" id="btnExample">填入示例</button>
+    <button class="btn ghost" id="btnClear">清空</button>
+    <button class="btn" id="btnCalc">开始结算</button>
+  </div>
+
+  <!-- 结果 -->
+  <section class="card" id="result" hidden>
+    <h2><span class="idx">✓</span>结算结果</h2>
+    <div id="resultBody"></div>
+  </section>
+
+  <footer class="note">所有计算都在本机浏览器完成，不上传数据 · 改完点“开始结算”即可刷新结果</footer>
+</div>
+
+<script>
+  const COLORS = [
+    { key:'green',  label:'绿色', hex:'#2f9e5f' },
+    { key:'yellow', label:'黄色', hex:'#efb500' },
+    { key:'red',    label:'红色', hex:'#e4574f' },
+    { key:'blue',   label:'蓝色', hex:'#3a8ee0' },
+  ];
+  let players = COLORS.map(c => ({ key:c.key, label:c.label, name:c.label, hex:c.hex }));
+  let kock = Array.from({length:4}, () => [0,0,0,0]);
+
+  const $ = (s) => document.querySelector(s);
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function dotSm(hex){ return '<span class="dot-sm" style="background:'+hex+'"></span>'; }
+
+  function renderRank(){
+    const list = $('#rankList');
+    list.innerHTML = '';
+    players.forEach((p,i)=>{
+      const row = document.createElement('div');
+      row.className = 'rank-row';
+      row.innerHTML =
+        '<div class="rank-badge" style="--c:'+p.hex+'">'+(i+1)+'</div>'+
+        '<div class="dot" style="background:'+p.hex+'"></div>'+
+        '<input class="name-input" data-i="'+i+'" maxlength="8" placeholder="'+p.label+'" value="'+escapeHtml(p.name)+'">'+
+        '<div class="rank-nav">'+
+          '<button class="nav-btn" data-act="up" data-i="'+i+'" '+(i===0?'disabled':'')+'>▲</button>'+
+          '<button class="nav-btn" data-act="down" data-i="'+i+'" '+(i===players.length-1?'disabled':'')+'>▼</button>'+
+        '</div>';
+      list.appendChild(row);
+    });
+    buildMatrix();
+  }
+
+  function syncNames(){
+    document.querySelectorAll('#rankList .name-input').forEach(inp=>{
+      const i = +inp.dataset.i;
+      players[i].name = inp.value.trim() || players[i].label;
+    });
+  }
+
+  function buildMatrix(){
+    const wrap = $('#matrixWrap');
+    let html = '<table class="matrix"><colgroup><col style="width:62px">' +
+               players.map(()=>'<col>').join('') + '</colgroup>' +
+               '<thead><tr><th class="corner">击飞者↓<br>被击飞者→</th>';
+    players.forEach(p=>{ html += '<th>'+dotSm(p.hex)+escapeHtml(p.name)+'</th>'; });
+    html += '</tr></thead><tbody>';
+    players.forEach((p,i)=>{
+      html += '<tr><th class="rowhead">'+dotSm(p.hex)+escapeHtml(p.name)+'</th>';
+      players.forEach((q,j)=>{
+        if(i===j){ html += '<td class="diag">—</td>'; }
+        else{
+          html += '<td><input type="number" min="0" step="1" inputmode="numeric" '+
+                  'data-ri="'+i+'" data-ci="'+j+'" value="'+(kock[i][j]||'')+'"></td>';
+        }
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('input').forEach(inp=>{
+      inp.addEventListener('input', ()=>{
+        const ri=+inp.dataset.ri, ci=+inp.dataset.ci;
+        kock[ri][ci] = Math.max(0, Math.floor(parseInt(inp.value,10)||0));
+      });
+    });
+  }
+
+  function computeSettlement(players, kock, unit, firstBonus){
+    const n = players.length;
+    const pay = Array.from({length:n}, () => new Array(n).fill(0)); // pay[i][j] = i 欠 j
+    for(let i=0;i<n;i++){
+      for(let j=i+1;j<n;j++){
+        const net = kock[i][j]*unit - kock[j][i]*unit;
+        if(net > 0) pay[j][i] += net;       // i 击飞 j 更多 -> j 欠 i
+        else if(net < 0) pay[i][j] += -net; // j 击飞 i 更多 -> i 欠 j
+      }
+    }
+    for(let p=1;p<n;p++) pay[p][0] += firstBonus; // 第1名(index0) 收其余人各 firstBonus
+    for(let i=0;i<n;i++){
+      for(let j=i+1;j<n;j++){
+        const m = Math.min(pay[i][j], pay[j][i]);
+        pay[i][j]-=m; pay[j][i]-=m;
+      }
+    }
+    const transfers = [];
+    for(let i=0;i<n;i++){
+      let recv=0, owe=0;
+      for(let j=0;j<n;j++){
+        recv += pay[j][i]; owe += pay[i][j];
+        if(pay[i][j] > 0) transfers.push({from:i,to:j,amt:pay[i][j]});
+      }
+      players[i].net = recv - owe;
+    }
+    return { pay, transfers };
+  }
+
+  function readInputs(){
+    const unit = Math.max(0, Math.floor(parseInt($('#cfgUnit').value,10)||0));
+    const bonus = Math.max(0, Math.floor(parseInt($('#cfgBonus').value,10)||0));
+    return { unit, bonus };
+  }
+
+  function renderResult(res, unit, bonus){
+    const body = $('#resultBody');
+    const rankTxt = players.map((p,i)=> (i+1)+'. '+p.name).join(' · ');
+    let html = '<div class="res-rank">🏁 排名：<b>'+escapeHtml(rankTxt)+'</b></div>';
+
+    if(res.transfers.length === 0){
+      html += '<div class="empty">本局没有任何积分往来。</div>';
+    }else{
+      html += '<div class="res-pay">';
+      res.transfers.forEach(t=>{
+        const from = players[t.from], to = players[t.to];
+        html += '<div class="pay-row">'+
+          '<div class="who">'+dotSm(from.hex)+escapeHtml(from.name)+
+            '<span class="arrow">→</span>'+dotSm(to.hex)+escapeHtml(to.name)+'</div>'+
+          '<div class="amt">'+t.amt+' 分</div></div>';
+      });
+      html += '</div>';
+    }
+
+    // 每人净额
+    const netParts = players.map(p=>{
+      const cls = p.net>0 ? 'good' : (p.net<0 ? 'bad' : '');
+      const sign = p.net>0 ? '+' : '';
+      return escapeHtml(p.name)+' <span class="'+cls+'">'+sign+p.net+'</span>';
+    });
+    html += '<div class="res-net">🔁 每人净额：'+netParts.join('　')+'</div>';
+
+    // 明细
+    html += '<details class="detail"><summary>查看完整明细</summary><div class="detail-body">'+
+            '<div class="small">第1名 <b>'+escapeHtml(players[0].name)+'</b> 收其余 3 人各 '+bonus+' 分（共 '+bonus*3+' 分）。</div>';
+    for(let i=0;i<players.length;i++){
+      for(let j=i+1;j<players.length;j++){
+        const a=players[i], b=players[j];
+        const gross = kock[i][j]*unit - kock[j][i]*unit;
+        const pairNet = res.pay[i][j] - res.pay[j][i]; // i 相对 j 的净（正= i 应收）
+        if(gross===0 && pairNet===0) continue;
+        const dir = gross>0 ? (a.name+' 击飞 '+b.name+' '+kock[i][j]+' 次 = +'+gross) :
+                    (gross<0 ? (b.name+' 击飞 '+a.name+' '+kock[j][i]+' 次，'+b.name+' 反欠 '+( -gross)+'）') :
+                    ((kock[i][j]||kock[j][i]) ? '击飞次数相互抵消' : '无击飞'));
+        const line = pairNet>0 ? (a.name+' 应向 '+b.name+' 收 '+pairNet+' 分')
+                    : (pairNet<0 ? (b.name+' 应向 '+a.name+' 收 '+(-pairNet)+' 分') : '双方持平');
+        html += '<div>· <b>'+escapeHtml(a.name)+' / '+escapeHtml(b.name)+'</b>｜'+escapeHtml(dir)+' → '+escapeHtml(line)+'</div>';
+      }
+    }
+    html += '</div></details>';
+    body.innerHTML = html;
+    $('#result').hidden = false;
+    $('#result').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  function calc(){
+    syncNames();
+    readMatrix();
+    const { unit, bonus } = readInputs();
+    const res = computeSettlement(players, kock, unit, bonus);
+    renderResult(res, unit, bonus);
+  }
+
+  function readMatrix(){
+    document.querySelectorAll('#matrixWrap input').forEach(inp=>{
+      const ri=+inp.dataset.ri, ci=+inp.dataset.ci;
+      kock[ri][ci] = Math.max(0, Math.floor(parseInt(inp.value,10)||0));
+    });
+  }
+
+  function fillExample(){
+    syncNames();
+    players = [
+      { key:'green',  label:'绿色', name:'绿色', hex:'#2f9e5f' },
+      { key:'yellow', label:'黄色', name:'黄色', hex:'#efb500' },
+      { key:'red',    label:'红色', name:'红色', hex:'#e4574f' },
+      { key:'blue',   label:'蓝色', name:'蓝色', hex:'#3a8ee0' },
+    ];
+    kock = [
+      [0,4,0,0],
+      [1,0,0,0],
+      [0,0,0,0],
+      [0,0,0,0],
+    ];
+    $('#cfgUnit').value = 5;
+    $('#cfgBonus').value = 10;
+    renderRank();
+    $('#result').hidden = true;
+  }
+
+  function clearAll(){
+    syncNames();
+    kock = Array.from({length:4}, () => [0,0,0,0]);
+    renderRank();
+    $('#result').hidden = true;
+  }
+
+  // 事件绑定（名次列表用委托）
+  $('#rankList').addEventListener('click', (e)=>{
+    const btn = e.target.closest('.nav-btn');
+    if(!btn || btn.disabled) return;
+    syncNames();
+    const i = +btn.dataset.i;
+    const j = btn.dataset.act==='up' ? i-1 : i+1;
+    if(j<0 || j>=players.length) return;
+    [players[i], players[j]] = [players[j], players[i]];
+    [kock[i], kock[j]] = [kock[j], kock[i]];
+    for(let r=0;r<players.length;r++){
+      [kock[r][i], kock[r][j]] = [kock[r][j], kock[r][i]];
+    }
+    renderRank();
+    $('#result').hidden = true;
+  });
+  $('#rankList').addEventListener('input', (e)=>{
+    if(e.target.classList.contains('name-input')){
+      const i = +e.target.dataset.i;
+      players[i].name = e.target.value.trim() || players[i].label;
+      $('#result').hidden = true;
+    }
+  });
+  $('#btnCalc').addEventListener('click', calc);
+  $('#btnExample').addEventListener('click', fillExample);
+  $('#btnClear').addEventListener('click', clearAll);
+
+  renderRank();
+</script>
+</body>
+</html>
